@@ -55,6 +55,33 @@ def test_merge_stubs_on_wildcard_imported_objects() -> None:
         assert pkg["A.hello"].overloads
 
 
+@pytest.mark.parametrize("source_module", ["_impl", "_reexport"])
+def test_merge_stub_only_members_into_imported_class(source_module: str) -> None:
+    """Members declared only in public stubs are added to the canonical class."""
+    # The public stub describes a class imported directly or through another alias.
+    with temporary_visited_package(
+        "package",
+        {
+            "_impl.py": "class Thing:\n    def run(self):\n        pass",
+            "_reexport.py": "from ._impl import Thing",
+            "__init__.py": f"from .{source_module} import Thing",
+            "__init__.pyi": "class Thing:\n    extra: int\n    def run(self) -> None: ...",
+        },
+    ) as pkg:
+        public_class = pkg["Thing"]
+        canonical_class = pkg["_impl.Thing"]
+
+        # New members and existing annotations must be visible at both locations.
+        assert set(public_class.members) == {"extra", "run"}
+        assert set(canonical_class.members) == {"extra", "run"}
+        assert public_class["extra"].final_target is canonical_class["extra"]
+        assert canonical_class["extra"].parent is canonical_class
+        assert canonical_class["extra"].canonical_path == "package._impl.Thing.extra"
+        assert str(public_class["extra"].annotation) == "int"
+        assert not canonical_class["extra"].runtime
+        assert str(public_class["run"].returns) == "None"
+
+
 def test_merge_imports() -> None:
     """Assert that imports are merged correctly."""
     with temporary_visited_package(

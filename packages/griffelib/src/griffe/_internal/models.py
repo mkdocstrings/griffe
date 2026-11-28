@@ -1658,6 +1658,19 @@ class Alias(ObjectAliasMixin):
     # We first try to reach the final target, triggering alias resolution errors
     # and cyclic aliases errors early. We avoid recursing in the alias chain.
 
+    def set_member(self, key: str | Sequence[str], value: Object | Alias) -> None:
+        """Set a member on the final target with its name or path.
+
+        This method is part of the producer API:
+        you can use it safely while building Griffe trees
+        (for example in Griffe extensions).
+
+        Parameters:
+            key: The name or path of the member.
+            value: The member.
+        """
+        self.final_target.set_member(key, value)
+
     @property
     def git_info(self) -> GitInfo | None:
         """Get the Git information for this object, if available."""
