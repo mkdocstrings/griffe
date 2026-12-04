@@ -1974,3 +1974,18 @@ def test_disabled_warnings(parse_google: ParserType, docstring: str) -> None:
     assert warnings
     _, warnings = parse_google(docstring, warnings=False)
     assert not warnings
+
+
+@pytest.mark.parametrize("line", ["foo : Foo.", "foo (int) : Foo."])
+def test_parse_parameter_with_space_before_colon(parse_google: ParserType, line: str) -> None:
+    """Parse a parameter with a space between its name and the colon.
+
+    Parameters:
+        parse_google: Fixture parser.
+        line: A parametrized parameter line.
+    """
+    parent = Function("func", parameters=Parameters(Parameter("foo", annotation="int")))
+    sections, warnings = parse_google(f"Summary.\n\nArgs:\n    {line}", parent=parent)
+    assert sections[1].value[0].name == "foo"
+    assert str(sections[1].value[0].annotation) == "int"
+    assert not warnings
