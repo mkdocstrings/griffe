@@ -240,6 +240,9 @@ def _read_parameters(
 
         description = "\n".join([description.lstrip(), *param_lines[1:]]).rstrip("\n")
 
+        # A space is allowed before the colon, as in `name (type) : description`.
+        name_with_type = name_with_type.strip()
+
         # Use the type given after the parameter name, if any.
         if "(" in name_with_type and name_with_type.endswith(")"):
             name, annotation = name_with_type.split("(", 1)
