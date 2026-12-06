@@ -333,6 +333,7 @@ def _read_type_parameters_section(
             continue
 
         description = "\n".join([description.lstrip(), *type_param_lines[1:]]).rstrip("\n")
+        name_with_bound = name_with_bound.strip()
 
         # use the type given after the type parameter name, if any
         if " " in name_with_bound:
@@ -402,6 +403,7 @@ def _read_attributes_section(
             continue
 
         description = "\n".join([description.lstrip(), *attr_lines[1:]]).rstrip("\n")
+        name_with_type = name_with_type.strip()
 
         if " " in name_with_type:
             name, annotation = name_with_type.split(" ", 1)
@@ -445,6 +447,7 @@ def _read_functions_section(
             continue
 
         description = "\n".join([description.lstrip(), *func_lines[1:]]).rstrip("\n")
+        name_with_signature = name_with_signature.strip()
 
         if "(" in name_with_signature:
             name = name_with_signature.split("(", 1)[0]
@@ -483,6 +486,7 @@ def _read_classes_section(
             continue
 
         description = "\n".join([description.lstrip(), *class_lines[1:]]).rstrip("\n")
+        name_with_signature = name_with_signature.strip()
 
         if "(" in name_with_signature:
             name = name_with_signature.split("(", 1)[0]
@@ -519,6 +523,7 @@ def _read_type_aliases_section(
                 )
             continue
         description = "\n".join([description.lstrip(), *type_alias_lines[1:]]).rstrip("\n")
+        name = name.strip()
         type_aliases.append(DocstringTypeAlias(name=name, description=description))
 
     return DocstringSectionTypeAliases(type_aliases), new_offset
@@ -548,6 +553,7 @@ def _read_modules_section(
             continue
 
         description = "\n".join([description.lstrip(), *module_lines[1:]]).rstrip("\n")
+        name = name.strip()
         modules.append(DocstringModule(name=name, description=description))
 
     return DocstringSectionModules(modules), new_offset
@@ -578,6 +584,7 @@ def _read_raises_section(
             continue
 
         description = "\n".join([description.lstrip(), *exception_lines[1:]]).rstrip("\n")
+        annotation = annotation.strip()
         # Try to compile the annotation to transform it into an expression.
         annotation = parse_docstring_annotation(annotation, docstring)
         exceptions.append(DocstringRaise(annotation=annotation, description=description))
@@ -609,6 +616,7 @@ def _read_warns_section(
             continue
 
         description = "\n".join([description.lstrip(), *warning_lines[1:]]).rstrip("\n")
+        annotation = annotation.strip()
         warns.append(DocstringWarn(annotation=annotation, description=description))
 
     return DocstringSectionWarns(warns), new_offset

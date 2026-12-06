@@ -975,6 +975,54 @@ def test_parse_parameters_and_type_without_space(parse_google: ParserType) -> No
 #     assert not warnings
 
 
+@pytest.mark.parametrize("line", ["foo : Foo.", "foo (int) : Foo."])
+def test_parse_parameter_with_space_before_colon(parse_google: ParserType, line: str) -> None:
+    """Parse a parameter with a space between its name and the colon.
+
+    Parameters:
+        parse_google: Fixture parser.
+        line: A parametrized parameter line.
+    """
+    parent = Function("func", parameters=Parameters(Parameter("foo", annotation="int")))
+    sections, warnings = parse_google(f"Summary.\n\nArgs:\n    {line}", parent=parent)
+    assert sections[1].value[0].name == "foo"
+    assert str(sections[1].value[0].annotation) == "int"
+    assert not warnings
+
+
+@pytest.mark.parametrize(
+    ("section", "line", "attribute", "expected"),
+    [
+        ("Type Parameters", "T : Foo.", "name", "T"),
+        ("Attributes", "foo : Foo.", "name", "foo"),
+        ("Functions", "foo(a) : Foo.", "annotation", "foo(a)"),
+        ("Classes", "Foo : Foo.", "name", "Foo"),
+        ("Type Aliases", "Foo : Foo.", "name", "Foo"),
+        ("Modules", "foo : Foo.", "name", "foo"),
+        ("Raises", "ValueError : Foo.", "annotation", "ValueError"),
+        ("Warns", "UserWarning : Foo.", "annotation", "UserWarning"),
+    ],
+)
+def test_parse_item_with_space_before_colon(
+    parse_google: ParserType,
+    section: str,
+    line: str,
+    attribute: str,
+    expected: str,
+) -> None:
+    """Parse an item with a space between its name and the colon.
+
+    Parameters:
+        parse_google: Fixture parser.
+        section: A parametrized section title.
+        line: A parametrized item line.
+        attribute: The attribute of the parsed item to check.
+        expected: The expected value of this attribute.
+    """
+    sections, _ = parse_google(f"Summary.\n\n{section}:\n    {line}")
+    assert str(getattr(sections[1].value[0], attribute)) == expected
+
+
 # =============================================================================================
 # Type parameters sections
 def test_parse_type_var_tuples_and_param_specs(parse_google: ParserType) -> None:
@@ -1973,19 +2021,4 @@ def test_disabled_warnings(parse_google: ParserType, docstring: str) -> None:
     _, warnings = parse_google(docstring, warnings=True)
     assert warnings
     _, warnings = parse_google(docstring, warnings=False)
-    assert not warnings
-
-
-@pytest.mark.parametrize("line", ["foo : Foo.", "foo (int) : Foo."])
-def test_parse_parameter_with_space_before_colon(parse_google: ParserType, line: str) -> None:
-    """Parse a parameter with a space between its name and the colon.
-
-    Parameters:
-        parse_google: Fixture parser.
-        line: A parametrized parameter line.
-    """
-    parent = Function("func", parameters=Parameters(Parameter("foo", annotation="int")))
-    sections, warnings = parse_google(f"Summary.\n\nArgs:\n    {line}", parent=parent)
-    assert sections[1].value[0].name == "foo"
-    assert str(sections[1].value[0].annotation) == "int"
     assert not warnings
