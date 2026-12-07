@@ -243,6 +243,17 @@ def _del_members_annotated_as_initvar(class_: Class) -> None:
             class_.del_member(attribute.name)
 
 
+def _set_dataclass_field_labels(class_: Class) -> None:
+    if not _dataclass_decorator(class_.decorators):
+        return
+
+    for member in class_.members.values():
+        if isinstance(member, Attribute) and member.annotation is not None and "instance-attribute" in member.labels:
+            # Dataclass fields belong to instances, even when their defaults remain on the class.
+            # Explicit ClassVar attributes have only the class-attribute label and are left unchanged.
+            member.labels.discard("class-attribute")
+
+
 def _apply_recursively(
     mod_cls: Module | Class,
     processed: set[str],
@@ -252,6 +263,8 @@ def _apply_recursively(
         return
     processed.add(mod_cls.canonical_path)
     if isinstance(mod_cls, Class):
+        # Field labels do not depend on whether an `__init__` method is generated.
+        _set_dataclass_field_labels(mod_cls)
         if "__init__" not in mod_cls.members:
             _set_dataclass_init(mod_cls, collected)
             _del_members_annotated_as_initvar(mod_cls)

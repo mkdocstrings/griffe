@@ -21,6 +21,45 @@ import pytest
 from griffe import ParameterKind, load_extensions, temporary_visited_package
 
 
+@pytest.mark.parametrize("decorator", ["@dataclass", "@dataclass(slots=True)", "@dataclass(init=False)"])
+@pytest.mark.parametrize("custom_init", [False, True])
+def test_dataclass_field_labels(decorator: str, custom_init: bool) -> None:
+    """Test that dataclass fields are labeled as instance attributes regardless of constructor generation."""
+    # Include fields with different defaults and attributes that are not dataclass fields.
+    code = f"""
+        from dataclasses import dataclass, field
+        from typing import ClassVar
+
+        {decorator}
+        class Point:
+            required: int
+            default: int = 0
+            factory: list[int] = field(default_factory=list)
+            non_init: int = field(default=0, init=False)
+            classvar: ClassVar[int]
+            classvar_default: ClassVar[int] = 0
+            unannotated = 0
+
+            {"def __init__(self): pass" if custom_init else ""}
+
+        class Ordinary:
+            default: int = 0
+    """
+
+    with temporary_visited_package("pkg", {"__init__.py": code}) as pkg:
+        point = pkg["Point"]
+
+    # Only annotated instance fields lose the class-attribute label.
+    for name in ("required", "default", "factory", "non_init"):
+        assert point[name].labels == {"instance-attribute"}
+
+    for name in ("classvar", "classvar_default"):
+        assert point[name].labels == {"class-attribute"}
+
+    assert point["unannotated"].labels == {"class-attribute", "instance-attribute"}
+    assert pkg["Ordinary.default"].labels == {"class-attribute", "instance-attribute"}
+
+
 def test_dataclass_support() -> None:
     """Test our `dataclass` support."""
     code = """
