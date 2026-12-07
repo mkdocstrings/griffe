@@ -2,20 +2,20 @@
 site_name = "Griffe"
 site_description = "Signatures for entire Python programs. Extract the structure, the frame, the skeleton of your project, to generate API documentation or find breaking changes in your API."
 site_author = "Timothée Mazzucotelli"
-site_url = "https://mkdocstrings.github.io/griffe"
+site_url = "https://mkdocstrings.github.io/griffe/"
 repo_url = "https://github.com/mkdocstrings/griffe"
 repo_name = "mkdocstrings/griffe"
 edit_uri = "edit/main/docs/"
 copyright = "Copyright &copy; 2021 Timothée Mazzucotelli"
 extra_css = [
-  "css/apidocs.css",
-  "css/ansi.css",
-  "css/custom.css",
-  "css/pyodide.css",
+  "assets/css/apidocs.css",
+  "assets/css/ansi.css",
+  "assets/css/custom.css",
+  "assets/css/pyodide.css",
 ]
 extra_javascript = [
-  "js/feedback.js",
-  "js/pyodide.js",
+  "assets/js/feedback.js",
+  "assets/js/pyodide.js",
   "https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js",
 ]
 nav = [
@@ -66,7 +66,6 @@ nav = [
       { "Management commands" = "guide/contributors/commands.md" },
       { "Development workflow" = "guide/contributors/workflow.md" },
       { "Project architecture" = "guide/contributors/architecture.md" },
-      { "Coverage report" = "guide/contributors/coverage.md" },
     ] },
   ] },
   { "Extensions" = [
@@ -150,6 +149,7 @@ invalid_link_anchors = true
 # ----------------------------------------------------------------------------
 [project.theme]
 custom_dir = "docs/.overrides"
+favicon = "assets/img/favicon.ico"
 language = "en"
 features = [
     "announce.dismiss",
@@ -199,8 +199,12 @@ toggle.name = "Switch to system preference"
 logo = "material/currency-sign"
 
 # ----------------------------------------------------------------------------
-# Social configuration
+# Extra configuration
 # ----------------------------------------------------------------------------
+[project.extra.version]
+provider = "mike"
+default = "latest"
+
 [[project.extra.social]]
 icon = "fontawesome/brands/github"
 link = "https://github.com/pawamoy"
@@ -302,6 +306,44 @@ configurations = [{targets.include = ["reference/api.md"]}]
 # ----------------------------------------------------------------------------
 # Plugins configuration
 # ----------------------------------------------------------------------------
+[project.plugins.llmstxt]
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+Usage = [
+  "index.md",
+  "getting-started/index.md",
+  "installation.md",
+  "introduction.md",
+  "guide/index.md",
+  "guide/users/*.md",
+]
+Extensions = ["extensions/*.md"]
+Reference = [
+    "reference/index.md",
+    "reference/cli.md",
+    "reference/docstrings.md",
+    "reference/api/*.md",
+]
+"Contributor guide" = ["guide/contributors/*.md"]
+
+[project.plugins.minify]
+minify_html = true
+minify_js = true
+minify_css = true
+minify_inline_js = true
+minify_inline_css = true
+js_files = [
+    "assets/js/feedback.js",
+    "assets/js/pyodide.js",
+]
+css_files = [
+    "assets/css/apidocs.css",
+    "assets/css/ansi.css",
+    "assets/css/custom.css",
+    "assets/css/pyodide.css",
+]
+
 [project.plugins.mkdocstrings.handlers.python]
 paths = ["packages/griffelib/src", "packages/griffecli/src", "scripts", "."]
 inventories = [
@@ -337,3 +379,8 @@ show_symbol_type_toc = true
 signature_crossrefs = true
 summary = true
 unwrap_annotated = true
+
+[project.plugins.optimize]
+optimize_exclude = ["assets/images/favicon.png"]
+
+[project.plugins.privacy]

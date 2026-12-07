@@ -40,7 +40,7 @@ classifiers = [
 [project.urls]
 Homepage = "https://mkdocstrings.github.io/griffe"
 Documentation = "https://mkdocstrings.github.io/griffe"
-Changelog = "https://mkdocstrings.github.io/griffe/changelog"
+Changelog = "https://mkdocstrings.github.io/griffe/latest/changelog/"
 Repository = "https://github.com/mkdocstrings/griffe"
 Issues = "https://github.com/mkdocstrings/griffe/issues"
 Discussions = "https://github.com/mkdocstrings/griffe/discussions"
@@ -97,7 +97,6 @@ artifacts = ["share/**/*"]
 [dependency-groups]
 maintain = [
     "git-changelog>=2.5",
-    "twine>=5.1",
     "yore>=0.3.3",
 ]
 ci = [
@@ -120,13 +119,14 @@ ci = [
 ]
  docs = [
     "code2flow>=2.5",
-    "ghp-import>=2.1",
     "griffe-inherited-docstrings>=1.1.2",
     "markdown-callouts>=0.4",
     "markdown-exec[ansi]>=1.8",
+    # Zensical requires its compatible Mike fork until native versioning is available.
+    "mike @ git+https://github.com/squidfunk/mike.git@2d4ad799442f4592db8ad53b179bfb33db8c69ac",
     "mkdocstrings[python]>=0.29",
     "pydeps>=1.12",
-    "zensical>=0.0.21",
+    "zensical>=0.1",
 ]
 
 [tool.uv]

@@ -102,7 +102,7 @@ class JSONEncoder(json.JSONEncoder):
         """Return a serializable representation of the given object.
 
         Parameters:
-            obj: The object to serialize.
+            o: The object to serialize.
 
         Returns:
             A serializable representation.
