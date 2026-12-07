@@ -2042,3 +2042,40 @@ def test_disabled_warnings(parse_google: ParserType, docstring: str) -> None:
     assert warnings
     _, warnings = parse_google(docstring, warnings=False)
     assert not warnings
+
+
+@pytest.mark.parametrize(
+    ("section", "line", "name", "annotation", "description"),
+    [
+        ("Args", "foo (Literal['a:b']): Foo.", "foo", "Literal['a:b']", "Foo."),
+        ("Args", "foo (int, default: 3): Foo.", "foo", "int, default: 3", "Foo."),
+        ("Attributes", "foo (Literal['a:b']): Foo.", "foo", "Literal['a:b']", "Foo."),
+        ("Functions", "foo(a: int): Foo.", "foo", "foo(a: int)", "Foo."),
+        ("Methods", "foo(a: int, b: str = 'x:y'): Foo.", "foo", "foo(a: int, b: str = 'x:y')", "Foo."),
+        ("Classes", "Foo(a: int): Foo.", "Foo", "Foo(a: int)", "Foo."),
+        ("Type Parameters", "T (bound: int): Foo.", "T", "bound: int", "Foo."),
+    ],
+)
+def test_parse_item_with_colon_in_type_or_signature(
+    parse_google: ParserType,
+    section: str,
+    line: str,
+    name: str,
+    annotation: str,
+    description: str,
+) -> None:
+    """Parse an item whose type or signature contains a colon.
+
+    Parameters:
+        parse_google: Fixture parser.
+        section: A parametrized section title.
+        line: A parametrized item line.
+        name: The expected name.
+        annotation: The expected annotation or signature.
+        description: The expected description.
+    """
+    sections, _ = parse_google(f"Summary.\n\n{section}:\n    {line}")
+    item = sections[1].value[0]
+    assert item.name == name
+    assert str(getattr(item, "annotation", None) or getattr(item, "signature", None)) == annotation
+    assert item.description == description

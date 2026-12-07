@@ -105,6 +105,35 @@ _RE_DOCTEST_BLANKLINE: Pattern = re.compile(r"^\s*<BLANKLINE>\s*$")
 _RE_DOCTEST_FLAGS: Pattern = re.compile(r"(\s*#\s*doctest:.+)$")
 
 
+def _split_item(line: str) -> tuple[str, str]:
+    """Split an item line at the colon that ends its name, type or signature.
+
+    A colon inside brackets or quotes, as in `foo(a: int): Description.`, does not end it.
+    When every colon is inside brackets or quotes, the first one is used.
+
+    Raises:
+        ValueError: When the line has no colon.
+    """
+    depth = 0
+    quote = ""
+    for index, char in enumerate(line):
+        if quote:
+            if char == quote:
+                quote = ""
+        elif char in "'\"":
+            quote = char
+        elif char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth = max(depth - 1, 0)
+        elif char == ":" and depth == 0:
+            return line[:index], line[index + 1 :]
+    name, separator, description = line.partition(":")
+    if not separator:
+        raise ValueError(line)
+    return name, description
+
+
 def _read_block_items(
     lines: list[str],
     docstring: Docstring,
@@ -228,7 +257,7 @@ def _read_parameters(
     for line_number, param_lines in block:
         # Check the presence of a name and description, separated by a colon.
         try:
-            name_with_type, description = param_lines[0].split(":", 1)
+            name_with_type, description = _split_item(param_lines[0])
         except ValueError:
             if warnings:
                 docstring_warning(
@@ -322,7 +351,7 @@ def _read_type_parameters_section(
     for line_number, type_param_lines in block:
         # check the presence of a name and description, separated by a colon
         try:
-            name_with_bound, description = type_param_lines[0].split(":", 1)
+            name_with_bound, description = _split_item(type_param_lines[0])
         except ValueError:
             if warnings:
                 docstring_warning(
@@ -392,7 +421,7 @@ def _read_attributes_section(
     for line_number, attr_lines in block:
         annotation: str | Expr | None = None
         try:
-            name_with_type, description = attr_lines[0].split(":", 1)
+            name_with_type, description = _split_item(attr_lines[0])
         except ValueError:
             if warnings:
                 docstring_warning(
@@ -436,7 +465,7 @@ def _read_functions_section(
     signature: str | Expr | None = None
     for line_number, func_lines in block:
         try:
-            name_with_signature, description = func_lines[0].split(":", 1)
+            name_with_signature, description = _split_item(func_lines[0])
         except ValueError:
             if warnings:
                 docstring_warning(
@@ -475,7 +504,7 @@ def _read_classes_section(
     signature: str | Expr | None = None
     for line_number, class_lines in block:
         try:
-            name_with_signature, description = class_lines[0].split(":", 1)
+            name_with_signature, description = _split_item(class_lines[0])
         except ValueError:
             if warnings:
                 docstring_warning(
