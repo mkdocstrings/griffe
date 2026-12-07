@@ -1145,6 +1145,25 @@ def test_unknown_type_params_scan_doesnt_crash_without_type_parameters(parse_goo
 
 # =============================================================================================
 # Attributes sections
+@pytest.mark.parametrize("parent", [None, Class("cls")])
+def test_attributes_do_not_reuse_previous_annotation(parse_google: ParserType, parent: Class | None) -> None:
+    """Keep an undocumented type unset after an explicitly typed attribute."""
+    docstring = """
+        Attributes:
+            a (int): First attribute.
+            b: Second attribute.
+    """
+
+    sections, warnings = parse_google(docstring, parent=parent)
+
+    # A missing type must stay unset, including when the parent has no matching member.
+    attributes = sections[0].value
+    assert str(attributes[0].annotation) == "int"
+    assert attributes[1].name == "b"
+    assert attributes[1].annotation is None
+    assert not warnings
+
+
 def test_retrieve_attributes_annotation_from_parent(parse_google: ParserType) -> None:
     """Retrieve the annotations of attributes from the parent object.
 
@@ -1157,16 +1176,23 @@ def test_retrieve_attributes_annotation_from_parent(parse_google: ParserType) ->
         Attributes:
             a: Whatever.
             b: Whatever.
+            c: Whatever.
     """
     parent = Class("cls")
     parent["a"] = Attribute("a", annotation=ExprName("int"))
     parent["b"] = Attribute("b", annotation=ExprName("str"))
+
     sections, _ = parse_google(docstring, parent=parent)
+
     attributes = sections[1].value
     assert attributes[0].name == "a"
     assert attributes[0].annotation.name == "int"
     assert attributes[1].name == "b"
     assert attributes[1].annotation.name == "str"
+
+    # A missing member must not reuse the previous member's annotation.
+    assert attributes[2].name == "c"
+    assert attributes[2].annotation is None
 
 
 # =============================================================================================
