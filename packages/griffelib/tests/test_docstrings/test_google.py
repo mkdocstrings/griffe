@@ -237,6 +237,48 @@ def test_starting_item_description_on_new_line(parse_google: ParserType, section
     assert sections[0].value[0].description.strip() == "Description."
 
 
+@pytest.mark.parametrize(
+    ("section", "line", "expected"),
+    [
+        ("Args", "foo : Foo.", {"name": "foo", "annotation": "int"}),
+        ("Args", "foo (int) : Foo.", {"name": "foo", "annotation": "int"}),
+        ("Type Parameters", "T : Foo.", {"name": "T", "annotation": None}),
+        ("Attributes", "foo : Foo.", {"name": "foo", "annotation": None}),
+        ("Functions", "foo(a) : Foo.", {"name": "foo", "annotation": "foo(a)"}),
+        ("Classes", "Foo : Foo.", {"name": "Foo", "annotation": None}),
+        ("Type Aliases", "Foo : Foo.", {"name": "Foo"}),
+        ("Modules", "foo : Foo.", {"name": "foo"}),
+        ("Raises", "ValueError : Foo.", {"annotation": "ValueError"}),
+        ("Warns", "UserWarning : Foo.", {"annotation": "UserWarning"}),
+    ],
+)
+def test_parse_item_with_space_before_colon(
+    parse_google: ParserType,
+    section: str,
+    line: str,
+    expected: dict[str, str | None],
+) -> None:
+    """Parse an item with a space between its name and the colon.
+
+    Parameters:
+        parse_google: Fixture parser.
+        section: A parametrized section title.
+        line: A parametrized item line.
+        expected: The expected attributes of the parsed item.
+    """
+    # Let parameters without an explicit type inherit their signature annotation.
+    parent = Function("func", parameters=Parameters(Parameter("foo", annotation="int"))) if section == "Args" else None
+
+    sections, warnings = parse_google(f"Summary.\n\n{section}:\n    {line}", parent=parent)
+
+    item = sections[1].value[0]
+    for attribute, value in expected.items():
+        actual = getattr(item, attribute)
+        assert (str(actual) if actual is not None else None) == value
+    assert item.description == "Foo."
+    assert not warnings
+
+
 # =============================================================================================
 # Annotations
 def test_parse_without_parent(parse_google: ParserType) -> None:
