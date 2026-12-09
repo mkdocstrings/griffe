@@ -731,11 +731,11 @@ The Markdown format is adapted for changelogs. It doesn't show the file and line
 When running `griffe check` in CI, you can enable GitHub's annotations thanks to the GitHub output style. Annotations are displayed on specific lines of code. They are visible in the Checks tab. When you create an annotation for a file that is part of the pull request, the annotations are also shown in the Files changed tab.
 
 /// tab | Files changed tab
-![gha_annotations_2](../../assets/img/gha_annotations_2.png)
+![gha_annotations_2](../../assets/img/gha_annotations_2.webp)
 ///
 
 /// tab | Checks tab
-![gha_annotations_1](../../assets/img/gha_annotations_1.png)
+![gha_annotations_1](../../assets/img/gha_annotations_1.webp)
 ///
 
 ``` console
