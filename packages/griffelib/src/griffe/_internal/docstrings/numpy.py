@@ -72,7 +72,7 @@ from griffe._internal.docstrings.models import (
     DocstringWarn,
     DocstringYield,
 )
-from griffe._internal.docstrings.utils import docstring_warning, parse_docstring_annotation
+from griffe._internal.docstrings.utils import docstring_warning, parse_docstring_annotation, parse_docstring_signature
 from griffe._internal.enumerations import DocstringSectionKind, LogLevel
 from griffe._internal.expressions import ExprName
 
@@ -732,7 +732,7 @@ def _read_functions_section(
         if "(" in name_signature:
             name = name_signature.split("(", 1)[0]
             name = name.strip()
-            signature = name_signature.strip()
+            signature = parse_docstring_signature(name_signature.strip(), docstring)
         else:
             name = name_signature
             signature = None
@@ -765,7 +765,7 @@ def _read_classes_section(
         if "(" in name_signature:
             name = name_signature.split("(", 1)[0]
             name = name.strip()
-            signature = name_signature.strip()
+            signature = parse_docstring_signature(name_signature.strip(), docstring)
         else:
             name = name_signature
             signature = None

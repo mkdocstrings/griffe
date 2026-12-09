@@ -19,13 +19,12 @@
 from __future__ import annotations
 
 from ast import Expression, PyCF_ONLY_AST
-from contextlib import suppress
 from functools import lru_cache
 from typing import TYPE_CHECKING, cast
 
 from griffe._internal.enumerations import LogLevel
 from griffe._internal.exceptions import BuiltinModuleError
-from griffe._internal.expressions import safe_get_annotation
+from griffe._internal.expressions import safe_get_annotation, safe_get_expression
 from griffe._internal.logger import logger
 
 if TYPE_CHECKING:
@@ -65,12 +64,18 @@ def docstring_warning(
     warn(docstring, offset, message, log_level)
 
 
-@lru_cache(maxsize=512)
-def _compile_docstring_annotation(annotation: str) -> Expression | None:
+def _compile_expression(expression: str) -> Expression | None:
     try:
-        return cast("Expression", compile(annotation, mode="eval", filename="", flags=PyCF_ONLY_AST, optimize=2))
+        return cast("Expression", compile(expression, mode="eval", filename="", flags=PyCF_ONLY_AST, optimize=2))
     except SyntaxError:
         return None
+
+
+# Annotations in docstrings are often the same (builtin types),
+# so we cache their compiled version for performance.
+@lru_cache(maxsize=512)
+def _compile_docstring_annotation(annotation: str) -> Expression | None:
+    return _compile_expression(annotation)
 
 
 def parse_docstring_annotation(
@@ -89,12 +94,43 @@ def parse_docstring_annotation(
     Returns:
         The string unchanged, or a new name or expression.
     """
-    with suppress(AttributeError):  # Docstring has no parent that can be used to resolve names.
-        if (code := _compile_docstring_annotation(annotation)) and code.body:
-            name_or_expr = safe_get_annotation(
-                code.body,
-                parent=docstring.parent,  # ty:ignore[invalid-argument-type]
-                log_level=log_level,
-            )
-            return name_or_expr or annotation
+    if docstring.parent is None:
+        return annotation
+    if (code := _compile_docstring_annotation(annotation)) and code.body:
+        name_or_expr = safe_get_annotation(
+            code.body,
+            parent=docstring.parent,  # ty:ignore[invalid-argument-type]
+            log_level=log_level,
+            parse_strings=False,
+        )
+        return name_or_expr or annotation
     return annotation
+
+
+def parse_docstring_signature(
+    signature: str,
+    docstring: Docstring,
+    log_level: LogLevel = LogLevel.error,
+) -> str | Expr:
+    """Parse a signature as a resolvable call expression, or keep its original text.
+
+    Parameters:
+        annotation: The signature to parse.
+        docstring: The docstring in which the signature appears.
+            The docstring's parent is accessed to bind a resolver to the resulting name/expression.
+        log_level: Log level to use to log a message.
+
+    Returns:
+        The string unchanged, or a new expression.
+    """
+    if docstring.parent is None:
+        return signature
+    if (code := _compile_expression(signature)) and code.body:
+        expression = safe_get_expression(
+            code.body,
+            parent=docstring.parent,  # ty:ignore[invalid-argument-type]
+            log_level=log_level,
+            parse_strings=False,
+        )
+        return expression or signature
+    return signature

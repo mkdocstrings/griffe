@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from griffe import (
+    Alias,
     Attribute,
     Class,
     Docstring,
@@ -31,6 +32,7 @@ from griffe import (
     DocstringReturn,
     DocstringSectionKind,
     DocstringYield,
+    ExprCall,
     ExprName,
     Function,
     Module,
@@ -452,6 +454,67 @@ def test_parse_classes_section(parse_google: ParserType) -> None:
     assert class_d.name == "D"
     assert class_d.signature is None
     assert class_d.description == "Hi."
+    assert not warnings
+
+
+@pytest.mark.parametrize("section", ["Functions", "Methods", "Classes"])
+@pytest.mark.parametrize("name", ["item", "alias", "api.item"])
+def test_parse_signature_cross_references(parse_google: ParserType, section: str, name: str) -> None:
+    """Resolve documented signatures in their module or class scope."""
+    # Methods resolve in a class; functions and classes resolve in a module.
+    module = Module("module")
+    parent = Class("Container", parent=module) if section == "Methods" else module
+    item = Class("item") if section == "Classes" else Function("item")
+    parent.set_member("item", item)
+    parent.set_member("alias", Alias("alias", "package.item"))
+    parent.set_member("api", Alias("api", "package.api"))
+    signature_text = f"{name}(a, b=2, text='hello')"
+    docstring = f"""
+        {section}:
+            {signature_text}: First line.
+                Second line.
+            other: Another item.
+    """
+
+    sections, warnings = parse_google(docstring, parent=parent)
+
+    documented_item, other = sections[0].value
+    signature = documented_item.signature
+    targets = {"item": item.path, "alias": "package.item", "api.item": "package.api.item"}
+    target = targets[name]
+
+    # References follow local and imported names, while defaults retain their values.
+    assert documented_item.name == name
+    assert isinstance(signature, ExprCall)
+    assert str(signature) == signature_text
+    assert signature.canonical_path == target
+    assert signature.reference_path == target
+    assert signature.function.reference_path == target
+    assert signature.arguments[1].reference_path == f"{target}(b)"
+    assert documented_item.description == "First line.\nSecond line."
+    assert other.signature is None
+    assert not warnings
+
+
+@pytest.mark.parametrize("section", ["Functions", "Methods", "Classes"])
+@pytest.mark.parametrize("with_parent", [False, True])
+def test_preserve_unparsed_signatures(parse_google: ParserType, section: str, with_parent: bool) -> None:
+    """Keep signatures as text when parsing or name resolution is unavailable."""
+    # The keyword-only separator is valid signature syntax but is not a call expression.
+    parent = Module("module") if with_parent else None
+    signature_text = "item(a, *, b=2)"
+    docstring = f"""
+        {section}:
+            {signature_text}: Description.
+    """
+
+    sections, warnings = parse_google(docstring, parent=parent)
+
+    item = sections[0].value[0]
+    assert item.name == "item"
+    assert isinstance(item.signature, str)
+    assert item.signature == signature_text
+    assert item.description == "Description."
     assert not warnings
 
 

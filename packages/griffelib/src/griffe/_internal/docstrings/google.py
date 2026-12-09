@@ -53,7 +53,7 @@ from griffe._internal.docstrings.models import (
     DocstringWarn,
     DocstringYield,
 )
-from griffe._internal.docstrings.utils import docstring_warning, parse_docstring_annotation
+from griffe._internal.docstrings.utils import docstring_warning, parse_docstring_annotation, parse_docstring_signature
 from griffe._internal.enumerations import DocstringSectionKind, LogLevel
 
 if TYPE_CHECKING:
@@ -451,7 +451,7 @@ def _read_functions_section(
 
         if "(" in name_with_signature:
             name = name_with_signature.split("(", 1)[0]
-            signature = name_with_signature
+            signature = parse_docstring_signature(name_with_signature, docstring)
         else:
             name = name_with_signature
             signature = None
@@ -490,7 +490,7 @@ def _read_classes_section(
 
         if "(" in name_with_signature:
             name = name_with_signature.split("(", 1)[0]
-            signature = name_with_signature
+            signature = parse_docstring_signature(name_with_signature, docstring)
         else:
             name = name_with_signature
             signature = None

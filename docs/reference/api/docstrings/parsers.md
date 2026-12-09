@@ -36,6 +36,8 @@
 
 ::: griffe.parse_docstring_annotation
 
+::: griffe.parse_docstring_signature
+
 ::: griffe.docstring_warning
 
 ::: griffe.DocstringDetectionMethod

@@ -264,7 +264,7 @@ from griffe._internal.docstrings.parsers import (
     parsers,
 )
 from griffe._internal.docstrings.sphinx import SphinxOptions, parse_sphinx
-from griffe._internal.docstrings.utils import docstring_warning, parse_docstring_annotation
+from griffe._internal.docstrings.utils import docstring_warning, parse_docstring_annotation, parse_docstring_signature
 from griffe._internal.encoders import JSONEncoder, json_decoder
 from griffe._internal.enumerations import (
     BreakageKind,
@@ -590,6 +590,7 @@ __all__ = [
     "parse",
     "parse_auto",
     "parse_docstring_annotation",
+    "parse_docstring_signature",
     "parse_google",
     "parse_numpy",
     "parse_sphinx",
