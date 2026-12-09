@@ -206,6 +206,42 @@ from griffe import Breakage, BreakageKind, find_breaking_changes, temporary_visi
             [BreakageKind.PARAMETER_MOVED, BreakageKind.PARAMETER_MOVED],
         ),
         (
+            # Inserting an optional parameter shifts the existing positional parameter.
+            "def a(x=0): ...",
+            "def a(inserted=0, x=0): ...",
+            [BreakageKind.PARAMETER_MOVED],
+        ),
+        (
+            # Inserting parameters in the middle shifts only the following positional parameters.
+            "def a(x=0, y=0, z=0): ...",
+            "def a(x=0, inserted=0, another=0, y=0, z=0): ...",
+            [BreakageKind.PARAMETER_MOVED, BreakageKind.PARAMETER_MOVED],
+        ),
+        (
+            # Required insertions also report the shifted positional parameter.
+            "def a(x): ...",
+            "def a(inserted, x): ...",
+            [BreakageKind.PARAMETER_MOVED, BreakageKind.PARAMETER_ADDED_REQUIRED],
+        ),
+        (
+            # Inserting a positional-only parameter also shifts positional-or-keyword parameters.
+            "def a(x=0): ...",
+            "def a(inserted=0, /, x=0): ...",
+            [BreakageKind.PARAMETER_MOVED],
+        ),
+        (
+            # Appending a positional parameter does not move keyword-only parameters.
+            "def a(x=0, *, y=0): ...",
+            "def a(x=0, inserted=0, *, y=0): ...",
+            [],
+        ),
+        (
+            # Inserting an optional keyword-only parameter preserves existing calls.
+            "def a(x=0, *, y=0): ...",
+            "def a(x=0, *, inserted=0, y=0): ...",
+            [],
+        ),
+        (
             "def a(x, y): ...",
             "def a(x): ...",
             [BreakageKind.PARAMETER_REMOVED],
@@ -259,6 +295,44 @@ def test_removed_bases_reported_individually() -> None:
         assert [base.canonical_path for base in breakage.old_value] == [removed_base]
         assert breakage.new_value == []
         assert breakage.explain().endswith(f"[{removed_base}] -> []")
+
+
+def test_inserting_optional_parameter_in_constructor() -> None:
+    """Report every parameter shifted by the insertion from issue #247."""
+    old_code = """
+        class Commit:
+            def __init__(
+                self,
+                commit_hash: str,
+                author_name: str = "",
+                author_email: str = "",
+                author_date: str = "",
+                committer_name: str = "",
+                committer_email: str = "",
+                committer_date: str = "",
+                refs: str = "",
+                subject: str = "",
+                body: list[str] | None = None,
+                url: str = "",
+                *,
+                parse_trailers: bool = False,
+            ): ...
+    """
+    # The new optional parameter changes how positional arguments bind to the constructor.
+    new_code = old_code.replace('subject: str = "",', 'parent_hashes: str | list[str] = "", subject: str = "",')
+
+    with temporary_visited_module(old_code) as old_package, temporary_visited_module(new_code) as new_package:
+        breaking = list(find_breaking_changes(old_package, new_package))
+
+    # Report each shifted parameter, but neither the inserted parameter nor the keyword-only parameter.
+    assert [breakage.kind for breakage in breaking] == [BreakageKind.PARAMETER_MOVED] * 3
+    assert [breakage.old_value.name for breakage in breaking] == ["subject", "body", "url"]
+    assert [breakage.new_value.name for breakage in breaking] == ["subject", "body", "url"]
+    assert [breakage.details for breakage in breaking] == [
+        "position: from 9 to 10 (+1)",
+        "position: from 10 to 11 (+1)",
+        "position: from 11 to 12 (+1)",
+    ]
 
 
 def test_moving_members_in_parent_classes() -> None:
