@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
 from griffe import (
@@ -639,6 +640,77 @@ def test_building_function_and_class_signatures() -> None:
     func = Function("test_function", parameters=params, returns="None")
     expected = "test_function(a, b: int = 0, /, c, d: str = '', *args, e, f: bool = False, **kwargs) -> None"
     assert func.signature() == expected
+
+
+@pytest.mark.parametrize("agent", [temporary_visited_module, temporary_inspected_module])
+@pytest.mark.parametrize(
+    ("class_name", "parameter_names", "signature"),
+    [
+        ("Empty", [], ""),
+        ("New", ["cls", "value"], "New(value: int = 0)"),
+        ("Init", ["self", "text"], "Init(text: str = '')"),
+        ("Both", ["self", "text"], "Both(text: str = '')"),
+        ("InheritedNew", ["cls", "value"], "InheritedNew(value: int = 0)"),
+        ("InheritedInit", ["self", "text"], "InheritedInit(text: str = '')"),
+        ("LocalNew", ["self", "text"], "LocalNew(text: str = '')"),
+        ("LocalInit", ["self", "text"], "LocalInit(text: str = '')"),
+        ("Multiple", ["self", "text"], "Multiple(text: str = '')"),
+    ],
+)
+def test_class_constructor_signatures(
+    agent: Callable, class_name: str, parameter_names: list[str], signature: str
+) -> None:
+    """Use `__init__` before `__new__`, including inherited constructors."""
+    code = """
+        class Empty:
+            pass
+
+        class New:
+            def __new__(cls, value: int = 0) -> "New": ...
+
+        class Init:
+            def __init__(self, text: str = '') -> None: ...
+
+        # Distinct parameter names show which constructor supplies the signature.
+        class Both:
+            def __new__(cls, value: int = 0) -> "Both": ...
+            def __init__(self, text: str = '') -> None: ...
+
+        class InheritedNew(New):
+            pass
+
+        class InheritedInit(Init):
+            pass
+
+        class LocalNew(Init):
+            def __new__(cls, value: int = 0) -> "LocalNew": ...
+
+        class LocalInit(New):
+            def __init__(self, text: str = '') -> None: ...
+
+        class Multiple(New, Init):
+            pass
+    """
+
+    with agent(code) as module:
+        cls = module[class_name]
+
+        assert [parameter.name for parameter in cls.parameters] == parameter_names
+        assert cls.signature() == signature
+
+
+def test_new_signature_options() -> None:
+    """Keep class signature options when falling back to `__new__`."""
+    with temporary_visited_module(
+        """
+        class Example:
+            def __new__(cls, value: int) -> "Example": ...
+        """,
+    ) as module:
+        cls = module["Example"]
+
+        assert cls.signature(name="Renamed") == "Renamed(value: int)"
+        assert cls.signature(return_type=True) == "Example(value: int) -> Example"
 
 
 def test_set_type_parameters() -> None:

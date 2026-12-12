@@ -2102,7 +2102,7 @@ class Alias(ObjectAliasMixin):
 
     @property
     def parameters(self) -> Parameters:
-        """The parameters of the current function or `__init__` method for classes.
+        """The parameters of the current function or class constructor.
 
         This property can fetch inherited members,
         and therefore is part of the consumer API:
@@ -2508,19 +2508,29 @@ class Class(Object):
 
     @property
     def parameters(self) -> Parameters:
-        """The parameters of this class' `__init__` method, if any.
+        """The parameters of this class' `__init__` method, or `__new__` if absent.
+
+        Inherited methods are considered, with `__init__` taking precedence over `__new__`.
 
         This property fetches inherited members,
         and therefore is part of the consumer API:
         do not use when producing Griffe trees!
         """
-        try:
-            return self.all_members["__init__"].parameters  # ty:ignore[missing-union-attribute]
-        except KeyError:
-            return Parameters()
+        all_members = self.all_members
+        # Ideally, `__new__` would get precedence over `__init__` to match runtime behavior,
+        # but we do the opposite for backward compatibility, as well as supporting the case
+        # where users define a catch-all `__new__(cls, *args, **kwargs)`
+        # and an `__init__` method with actual parameters.
+        # We're OK to reconsider given users feedback.
+        for method_name in ("__init__", "__new__"):
+            if method_name in all_members:
+                return all_members[method_name].parameters  # ty:ignore[missing-union-attribute]
+        return Parameters()
 
     def signature(self, *, return_type: bool = False, name: str | None = None) -> str:
         """Construct the class signature.
+
+        Use `__init__`, or `__new__` if absent, including inherited methods.
 
         Parameters:
             return_type: Whether to include the return type in the signature.
@@ -2530,10 +2540,11 @@ class Class(Object):
             A string representation of the class signature.
         """
         all_members = self.all_members
-        if "__init__" in all_members:
-            init = all_members["__init__"]
-            if isinstance(init, Function):
-                return init.signature(return_type=return_type, name=name or self.name)
+        # See comment in the `parameters` property regarding precedence of  `__init__` over `__new__`.
+        for method_name in ("__init__", "__new__"):
+            constructor = all_members.get(method_name)
+            if isinstance(constructor, (Function, Alias)) and constructor.is_function:
+                return constructor.signature(return_type=return_type, name=name or self.name)
         return ""
 
     @property
