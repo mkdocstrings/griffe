@@ -86,6 +86,7 @@ _pattern_templates = {
             "functions",
             "methods",
             "note",
+            "notes",
             "modules",
             "other parameters",
             "parameters",

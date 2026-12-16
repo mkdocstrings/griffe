@@ -26,6 +26,7 @@ from griffe import Docstring, Parser, infer_docstring_style
     [
         (Parser.google, "Summary.\n\nArgs:\n    value: Description."),
         (Parser.numpy, "Summary.\n\nParameters\n----------\nvalue : str"),
+        (Parser.numpy, "Summary.\n\nNotes\n-----\nSome notes."),
         (Parser.sphinx, "Summary.\n\n:param value: Description.\nMore details."),
     ],
 )
