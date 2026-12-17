@@ -49,7 +49,6 @@ jobs:
           python-version: "3.14"
 
     runs-on: ${{ matrix.os }}
-    continue-on-error: true
 
     steps:
     - name: Checkout
@@ -116,7 +115,6 @@ jobs:
           resolution: lowest-direct
 
     runs-on: ${{ matrix.os }}
-    continue-on-error: true
 
     steps:
     - name: Checkout
