@@ -5,6 +5,34 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 <!-- insertion marker -->
+## [2.5.0](https://github.com/mkdocstrings/griffe/releases/tag/2.5.0) - 2026-12-21
+
+<small>[Compare with 2.4.1](https://github.com/mkdocstrings/griffe/compare/2.4.1...2.5.0)</small>
+
+### Features
+
+- Support `__new__` (fallback constructor signature) ([131e7d6](https://github.com/mkdocstrings/griffe/commit/131e7d689a29e73cd24fd0ab6e469e72457eeb58) by Timothée Mazzucotelli). [Issue-320](https://github.com/mkdocstrings/griffe/issues/320)
+- Support cross-references for signatures in Functions/Methods sections ([50dce4d](https://github.com/mkdocstrings/griffe/commit/50dce4d9b3dddf146fbaab6f70a310c7485bc98f) by Timothée Mazzucotelli). [Issue-199](https://github.com/mkdocstrings/griffe/issues/199), [Issue-200](https://github.com/mkdocstrings/griffe/issues/200)
+
+### Bug Fixes
+
+- Match plural 'notes' section in Numpy docstring style inference ([e489c6e](https://github.com/mkdocstrings/griffe/commit/e489c6e916e18dc098bff5a244417459df7f9bd7) by Ghanashyam V Narayan). [Issue-525](https://github.com/mkdocstrings/griffe/issues/525), [PR-526](https://github.com/mkdocstrings/griffe/pull/526)
+- Mark dataclass fields as instance-attributes only (not class-attributes) ([a58951f](https://github.com/mkdocstrings/griffe/commit/a58951f5b50c6712b45f08b3e4bada4ba3a64fff) by Timothée Mazzucotelli). [Issue-521](https://github.com/mkdocstrings/griffe/issues/521)
+- Prevent attribute annotation from leaking into next one (Google docstrings) ([0a334e3](https://github.com/mkdocstrings/griffe/commit/0a334e39483c64d2b70d0c02cd70f90358605275) by Timothée Mazzucotelli). [Issue-519](https://github.com/mkdocstrings/griffe/issues/519)
+- Strip section item names/descriptions in Google docstrings ([84eeb36](https://github.com/mkdocstrings/griffe/commit/84eeb36a98d08271728b6c4acc23e474d5df5612) by Chandan Kumar). [PR-522](https://github.com/mkdocstrings/griffe/pull/522), Co-authored-by: Timothée Mazzucotelli <dev@pawamoy.fr>
+- Set members on aliases' final targets, not their temporary members dictionary ([27a1024](https://github.com/mkdocstrings/griffe/commit/27a10245138d47ca4d6fb52eb57e72fa3a4ddfaa) by Timothée Mazzucotelli). [Issue-520](https://github.com/mkdocstrings/griffe/issues/520)
+- Compare distinct member pairs when detecting breaking changes ([9cb0a14](https://github.com/mkdocstrings/griffe/commit/9cb0a1451412843e4c59cdf5673cdc1dc1f6deff) by Awais Ur Rehman). [Issue-510](https://github.com/mkdocstrings/griffe/issues/510), [PR-511](https://github.com/mkdocstrings/griffe/pull/511)
+- Fix regression in type-guarded symbols detection ([9a0ca55](https://github.com/mkdocstrings/griffe/commit/9a0ca558e27a1c854fb1f495b1e9997b26305474) by Timothée Mazzucotelli). [Issue-512](https://github.com/mkdocstrings/griffe/issues/512)
+- Actually detect removed class bases, not just different count ([afc9867](https://github.com/mkdocstrings/griffe/commit/afc98675a71d2f3cda0d11a5370026b98563169f) by Timothée Mazzucotelli).
+- Read inherited visibility from base member ([698e528](https://github.com/mkdocstrings/griffe/commit/698e528f800ab619dbfbcee4f8f803c55439afee) by Anubhav Lal). [Issue-513](https://github.com/mkdocstrings/griffe/issues/513), [PR-517](https://github.com/mkdocstrings/griffe/pull/517)
+- Compute full dotted module name when loading file paths ([266da15](https://github.com/mkdocstrings/griffe/commit/266da1558ac8704adf336fc92f90260bbcb66159) by linwenqi). [Issue-515](https://github.com/mkdocstrings/griffe/issues/515), [PR-516](https://github.com/mkdocstrings/griffe/pull/516)
+- Better handle dataclass init overrides ([e4f63d8](https://github.com/mkdocstrings/griffe/commit/e4f63d8926d5df49ed19236160c645208a46933e) by YannBerthelot). [Issue-508](https://github.com/mkdocstrings/griffe/issues/508), [PR-509](https://github.com/mkdocstrings/griffe/pull/509), Co-authored-by: Timothée Mazzucotelli <dev@pawamoy.fr>
+- Detect type-guarded symbols under `typing` aliases (`t`) ([abbeeba](https://github.com/mkdocstrings/griffe/commit/abbeebac436cf87ba3feea64566347f05026f5fd) by Timothée Mazzucotelli). [Issue-512](https://github.com/mkdocstrings/griffe/issues/512)
+
+### Code Refactoring
+
+- Move finder methods not using self outside of class ([46c8e1f](https://github.com/mkdocstrings/griffe/commit/46c8e1f4064481f2d9ec895806617559da3898e6) by Timothée Mazzucotelli).
+
 ## [2.4.1](https://github.com/mkdocstrings/griffe/releases/tag/2.4.1) - 2026-10-22
 
 <small>[Compare with 2.4.0](https://github.com/mkdocstrings/griffe/compare/2.4.0...2.4.1)</small>
