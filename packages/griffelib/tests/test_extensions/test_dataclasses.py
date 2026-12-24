@@ -428,6 +428,78 @@ def test_redeclared_field_keeps_its_position() -> None:
     assert init.parameters["y"].default == "2"
 
 
+@pytest.mark.parametrize(
+    ("decorator", "default", "expected"),
+    [
+        ("@dataclass", "1", "1"),
+        ("@dataclass", "field(default=1)", "1"),
+        ("@dataclass", "field(default_factory=int)", None),
+        ("@dataclass(slots=True)", "1", None),
+    ],
+)
+def test_reannotated_field_uses_inherited_class_value(decorator: str, default: str, expected: str | None) -> None:
+    """Test that only defaults available as class attributes survive re-annotation."""
+    code = f"""
+        from dataclasses import dataclass, field
+
+        {decorator}
+        class Parent:
+            size: float = {default}
+
+        @dataclass
+        class Child(Parent):
+            size: int
+    """
+
+    with temporary_visited_package("pkg", {"__init__.py": code}) as pkg:
+        size = pkg["Child"].parameters["size"]
+
+    assert str(size.annotation) == "int"
+    assert size.default == expected
+    assert size.required is (expected is None)
+
+
+def test_reannotated_field_follows_class_attribute_lookup() -> None:
+    """Test that a factory exposes an earlier default while a slot shadows it."""
+    code = """
+        from dataclasses import dataclass, field
+
+        @dataclass
+        class Base:
+            size: int = 1
+
+        @dataclass
+        class Factory(Base):
+            size: int = field(default_factory=int)
+
+        @dataclass(slots=True)
+        class Slotted(Base):
+            size: int = 2
+
+        @dataclass
+        class FromFactory(Factory):
+            size: int
+
+        @dataclass
+        class FromSlot(Slotted):
+            size: int
+
+        @dataclass
+        class Explicit(Base):
+            size: int = 3
+
+        @dataclass
+        class Required(Base):
+            size: int = field()
+    """
+
+    with temporary_visited_package("pkg", {"__init__.py": code}) as pkg:
+        assert pkg["FromFactory"].parameters["size"].default == "1"
+        assert pkg["FromSlot"].parameters["size"].required
+        assert pkg["Explicit"].parameters["size"].default == "3"
+        assert pkg["Required"].parameters["size"].required
+
+
 def test_fields_inherited_through_multiple_bases() -> None:
     """Test that each base contributes all its fields, inherited ones included, like in Python."""
     code = """

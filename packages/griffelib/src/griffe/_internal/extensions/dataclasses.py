@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import ast
 from contextlib import suppress
-from functools import cache
 from typing import Any, cast
 
 from griffe._internal.enumerations import ParameterKind
@@ -68,17 +67,49 @@ def _dataclass_arguments(decorators: list[Decorator]) -> dict[str, Any]:
     return {}
 
 
-def _field_arguments(attribute: Attribute) -> dict[str, Any]:
+def _field_arguments(attribute: Attribute) -> dict[str, Any] | None:
     if attribute.value:
         value = attribute.value
         if isinstance(value, ExprAttribute):
             value = value.last
         if isinstance(value, ExprCall) and value.canonical_path == "dataclasses.field":
             return _expr_args(value)
-    return {}
+    return None
 
 
-@cache
+def _inherited_default(class_: Class, name: str) -> str | Expr | None:
+    # A bare annotation leaves Python to look up the class attribute along the MRO.
+    for base in _mro(class_):
+        member = base.members.get(name)
+        if member is None:
+            continue
+        if not isinstance(member, Attribute):
+            return None
+
+        if _dataclass_decorator(base.decorators):
+            # A slot descriptor shadows any earlier value, even for a field with a default.
+            if (
+                member.annotation is not None
+                and "instance-attribute" in member.labels
+                and _dataclass_arguments(base.decorators).get("slots") == "True"
+                and not (
+                    isinstance(member.annotation, Expr) and member.annotation.canonical_path == "dataclasses.InitVar"
+                )
+            ):
+                return None
+
+            # Dataclasses replace field() with its default or delete the class attribute.
+            field_args = _field_arguments(member)
+            if field_args is not None:
+                if "default" in field_args:
+                    return field_args["default"]
+                continue
+
+        if member.value is not None:
+            return member.value
+    return None
+
+
 def _dataclass_parameters(class_: Class) -> dict[str, Parameter | None]:
     # Fetch `@dataclass` arguments if any.
     dec_args = _dataclass_arguments(class_.decorators)
@@ -118,6 +149,13 @@ def _dataclass_parameters(class_: Class) -> dict[str, Parameter | None]:
 
             # Fetch `field` arguments if any.
             field_args = _field_arguments(member)
+            if field_args is None:
+                field_args = {}
+                default = member.value if member.value is not None else _inherited_default(class_, member.name)
+            elif "default_factory" in field_args:
+                default = ExprCall(function=field_args["default_factory"], arguments=[])
+            else:
+                default = field_args.get("default")
 
             # Parameter not added to `__init__`, skip it.
             if field_args.get("init") == "False":
@@ -132,12 +170,6 @@ def _dataclass_parameters(class_: Class) -> dict[str, Parameter | None]:
                 if field_kw_only == "True" or (kw_only and field_kw_only != "False")
                 else ParameterKind.positional_or_keyword
             )
-
-            # Determine parameter default.
-            if "default_factory" in field_args:
-                default: str | Expr | None = ExprCall(function=field_args["default_factory"], arguments=[])
-            else:
-                default = field_args.get("default", None if field_args else member.value)
 
             # Add parameter to the dict.
             parameters[member.name] = Parameter(
